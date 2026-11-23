@@ -8,6 +8,7 @@ import {
   IconUser,
 } from "@tabler/icons-react-native";
 import { supabase } from "../../../lib/supabase";
+import { unregisterPushToken } from "../../../lib/pushNotifications";
 import { colors, fonts } from "../../../theme";
 import { SettingsRow } from "../../../components/SettingsRow";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
@@ -107,6 +108,7 @@ export default function ScoutProfileScreen() {
   async function handleSignOut() {
     setSignOutConfirmVisible(false);
     setSigningOut(true);
+    await unregisterPushToken();
     await supabase.auth.signOut();
     setSigningOut(false);
     router.replace("/login");

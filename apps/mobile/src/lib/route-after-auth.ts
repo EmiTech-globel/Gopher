@@ -16,37 +16,49 @@ import { registerPushToken } from "./pushNotifications";
  * version) is sent to /terms-and-conditions with no `next` param —
  * that screen re-runs routeAfterAuth() once they accept, so it always
  * lands them where this function would have sent them anyway.
+ *
+ * Returns false only when a lookup failed (almost always no connection)
+ * and nothing was routed, so the caller can offer a retry instead of
+ * sending the user to the wrong screen.
  */
-export async function routeAfterAuth() {
+export async function routeAfterAuth(): Promise<boolean> {
+  // getSession reads the saved session from the device, so it works the
+  // moment the app opens (and offline). Access is still enforced by RLS.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
 
   if (!user) {
     router.replace("/login");
-    return;
+    return true;
   }
 
-  const { data: profileRow } = await supabase
+  const { data: profileRow, error: profileError } = await supabase
     .from("profiles")
     .select("terms_version")
     .eq("id", user.id)
     .maybeSingle();
 
+  // A failed lookup must not be mistaken for "terms never accepted".
+  if (profileError) return false;
+
   if (profileRow?.terms_version !== TERMS_VERSION) {
     router.replace("/terms-and-conditions");
-    return;
+    return true;
   }
 
-  const { data: scoutRow } = await supabase
+  const { data: scoutRow, error: scoutError } = await supabase
     .from("scouts")
     .select("profile_id, verification_status")
     .eq("profile_id", user.id)
     .maybeSingle();
 
+  if (scoutError) return false;
+
   if (!scoutRow) {
     router.replace("/(user)/home");
-    return;
+    return true;
   }
 
   if (scoutRow.verification_status === "approved") {
@@ -55,14 +67,15 @@ export async function routeAfterAuth() {
     // and approval where the token may not have been stored yet.
     registerPushToken().catch(() => {});
     router.replace("/(scout)/home");
-    return;
+    return true;
   }
 
   if (scoutRow.verification_status === "rejected") {
     router.replace("/verification-rejected");
-    return;
+    return true;
   }
 
   // pending, or any other in-between status
   router.replace("/verification-pending");
+  return true;
 }
