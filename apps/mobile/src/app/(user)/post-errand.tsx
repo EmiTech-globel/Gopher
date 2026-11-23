@@ -5,7 +5,7 @@ import { IconMinus, IconPlus } from "@tabler/icons-react-native";
 import { AuthTextInput, ErrorText } from "../../components/auth";
 import { BuildingPicker } from "../../components/BuildingPicker";
 import { getSuggestedDeliveryFee } from "../../data/campus-zones";
-import { calculateProcessingFee } from "../../lib/paystack-fees";
+import { calculateProcessingFee, formatNaira } from "../../lib/paystack-fees";
 import { initiateErrandPayment } from "../../lib/paystack";
 import { getFriendlyErrorMessage } from "../../lib/friendlyError";
 import { colors, fonts } from "../../theme";
@@ -141,15 +141,18 @@ export default function PostErrandScreen() {
             <Text style={styles.breakdownValue}>₦{effectiveFee.toLocaleString()}</Text>
           </View>
           <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Processing fee</Text>
+            <Text style={styles.breakdownLabel}>Processing fee (est.)</Text>
             <Text style={styles.breakdownValue}>
-              {processingFee > 0 ? `₦${processingFee.toLocaleString()}` : "Waived"}
+              ₦{formatNaira(processingFee)}
             </Text>
           </View>
           <View style={[styles.breakdownRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>₦{total.toLocaleString()}</Text>
+            <Text style={styles.totalValue}>₦{formatNaira(total)}</Text>
           </View>
+          <Text style={styles.feeNote}>
+            The final fee is confirmed at checkout and depends on how you pay.
+          </Text>
         </View>
       )}
 
@@ -202,6 +205,7 @@ const styles = StyleSheet.create({
   totalRow: { marginTop: 4, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.surfaceElevated, marginBottom: 0 },
   totalLabel: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary },
   totalValue: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.accent },
+  feeNote: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted, marginTop: 10 },
   payButton: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
   payButtonDisabled: { opacity: 0.6 },
   payButtonText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.primary },
