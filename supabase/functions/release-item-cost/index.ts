@@ -33,11 +33,15 @@ serve(async (req) => {
     return new Response(JSON.stringify({ error: "Missing auth" }), { status: 401 });
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
+  // Service-role client: it must NOT carry the caller's Authorization
+  // header. Forwarding it would make every query below run as the
+  // caller, so a requester confirming delivery could not read the
+  // scout's private row (RLS) and the ledger insert would be refused.
+  // The caller is verified from their token instead.
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const { data: { user }, error: userError } = await supabase.auth.getUser(token);
   if (userError || !user) {
     return new Response(JSON.stringify({ error: "Invalid session" }), { status: 401 });
   }
